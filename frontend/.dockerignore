@@ -1,0 +1,6 @@
+.next
+.git
+.gitignore
+.env*
+Dockerfile
+node_modules

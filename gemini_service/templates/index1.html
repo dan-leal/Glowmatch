@@ -1,0 +1,155 @@
+<!DOCTYPE html>
+<html lang="pt-BR">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Analisar Tom de Pele</title>
+    <style>
+        body {
+            font-family: Arial, sans-serif;
+            margin: 20px;
+        }
+        h1 {
+            color: #333;
+        }
+        input[type="file"] {
+            margin: 10px 0;
+        }
+        button {
+            padding: 10px 20px;
+            background-color: #007BFF;
+            color: white;
+            border: none;
+            cursor: pointer;
+        }
+        button:disabled {
+            background-color: #ccc;
+            cursor: not-allowed;
+        }
+        button:hover:not(:disabled) {
+            background-color: #0056b3;
+        }
+        #resultado {
+            margin-top: 20px;
+        }
+        .produto img {
+            width: 200px;
+            height: auto;
+            margin: 10px;
+        }
+        #imagem-enviada {
+            max-width: 300px;
+            height: auto;
+            margin-top: 20px;
+            border: 1px solid #ccc;
+            border-radius: 5px;
+        }
+    </style>
+</head>
+<body>
+    
+    <h1>Analisar Tom e Subtom de Pel</h1>
+    <input type="file" id="imagem" accept="image/jpeg, image/png" onchange="previewImagem(event)" />
+    <button id="enviar-btn" onclick="enviarImagem()">Enviar Imagem</button>
+
+    <!-- Exibe a imagem enviada pelo usuário -->
+    <div id="preview">
+        <h2>Imagem Enviada:</h2>
+        <img id="imagem-enviada" src="#" alt="Imagem enviada pelo usuário" style="display: none;" />
+    </div>
+
+    <div id="resultado">
+        <h2>Resultado:</h2>
+        
+        <p id="texto-resultado"></p>
+        <div id="produtos-recomendados"></div>
+    </div>
+    <!-- Exibe ao lado a imagem enviada pelo usuário que foi modificada-->
+    <script>
+        // Função para pré-visualizar a imagem selecionada e limpar resultados anteriores
+        function previewImagem(event) {
+            const input = event.target;
+            const preview = document.getElementById('imagem-enviada');
+
+            // Limpa os resultados anteriores
+            document.getElementById('texto-resultado').textContent = '';
+            document.getElementById('produtos-recomendados').innerHTML = '';
+
+            if (input.files && input.files[0]) {
+                const reader = new FileReader();
+
+                reader.onload = function (e) {
+                    preview.src = e.target.result;
+                    preview.style.display = 'block';  // Mostra a imagem
+                };
+
+                reader.readAsDataURL(input.files[0]);
+
+                // Reabilita o botão "Enviar Imagem"
+                document.getElementById('enviar-btn').disabled = false;
+            }
+        }
+
+        // Função para enviar a imagem para o backend
+        async function enviarImagem() {
+            const arquivo = document.getElementById('imagem').files[0];
+            if (!arquivo) {
+                alert('Selecione uma imagem primeiro!');
+                return;
+            }
+
+            // Desabilita o botão "Enviar Imagem"
+            document.getElementById('enviar-btn').disabled = true;
+
+            const formData = new FormData();
+            formData.append('imagem', arquivo);
+
+            try {
+                const response = await fetch('http://localhost:4000/analisar-imagem', {
+                    method: 'POST',
+                    body: formData
+                });
+
+                const data = await response.json();
+
+                if (data.erro) {
+                    document.getElementById('texto-resultado').textContent = `Erro: ${data.erro}`;
+                } else {
+                    //document.getElementById('texto-resultado').textContent = data.resultado.replace(/\n/g, "<br>");
+                    
+                    //document.getElementById('texto-resultado').innerHTML = data.resultado.replace(/\n/g, "<br>");
+                    //document.getElementById('texto-resultado').innerHTML = data.resultado.trim().replace(/\n+/g, "<br>");
+                    document.getElementById('texto-resultado').innerHTML = data.resultado.replace(/\\n/g, "<br>").replace(/\n/g, "<br>");
+
+
+
+
+                    // Exibe os produtos recomendados
+                    const produtosDiv = document.getElementById('produtos-recomendados').innerHTML = `
+                        <h3>Produtos Recomendados:</h3>
+                        <div class="produto">
+                           
+                            <p>${data.produtos.base}</p>
+                            <img src="${data.produtos.img_base}" alt="Base recomendada" />
+                        </div>
+                        <div class="produto">
+                            
+                            <p>${data.produtos.batom}</p>
+                            <img src="${data.produtos.img_batom}" alt="Batom recomendado" />
+                        </div>
+                    `;
+
+                    
+                }
+            } catch (error) {
+                console.error('Erro ao enviar a imagem:', error);
+                document.getElementById('texto-resultado').textContent = 'Erro ao processar a imagem.';
+            } finally {
+                // Reabilita o botão "Enviar Imagem" após o processamento
+                document.getElementById('enviar-btn').disabled = false;
+                console.log(data.resultado);
+            }
+        }
+    </script>
+</body>
+</html>
